@@ -1,0 +1,5 @@
+dataset_name,num_parcels,num_nodes,num_edges,capacity,selected_count,active_stops,sort_ms,knapsack_ms,dijkstra_ms,tsp_ms,total_ms,total_route_distance
+Small,15,8,23,25,9,5,0.0275,0.0603,0.0878,0.0082,0.1838,136.02
+Medium,60,20,59,60,20,11,0.1380,0.3811,0.3720,0.0168,0.9079,330.50
+Large,150,45,134,120,43,26,0.3229,1.4940,1.6159,0.0577,3.4905,917.38
+X-Large,300,80,239,200,75,48,0.7270,4.9996,5.6798,0.1717,11.5781,1585.92

@@ -1,0 +1,16 @@
+[project]
+name = "intelligent-courier-planner"
+version = "1.0.0"
+description = "Capstone prototype integrating Merge Sort, 0/1 Knapsack DP, Dijkstra's Algorithm, and Nearest-Neighbor TSP."
+requires-python = ">=3.10"
+dependencies = [
+    "matplotlib>=3.8",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
