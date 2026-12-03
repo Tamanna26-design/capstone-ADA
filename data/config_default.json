@@ -1,0 +1,9 @@
+{
+  "vehicle_id": "CIQ-VAN-01",
+  "max_capacity": 35.0,
+  "starting_depot": "Central Depot",
+  "knapsack_objective": "priority_then_value",
+  "graph_mode": "knn",
+  "knn_k": 4,
+  "return_to_depot": true
+}

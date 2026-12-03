@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CourierIQ — Intelligent Courier Planning & Optimization</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <!-- Top Website Navbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menu-toggle" class="icon-btn mobile-only" aria-label="Toggle Menu">&#9776;</button>
+      <div class="brand">
+        <span class="brand-icon">&#9670;</span>
+        <div>
+          <div class="brand-title">CourierIQ</div>
+          <div class="brand-sub">Intelligent Courier Planning &amp; DAA Optimization</div>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div id="live-status-pill" class="status-pill">Loading plan...</div>
+      <a href="/api/plan/export" class="btn btn-outline btn-sm">Export JSON</a>
+      <button id="top-pdf-btn" class="btn btn-primary btn-sm">PDF Report</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="nav-label">Workspace</div>
+      <nav class="nav-list" id="nav-list">
+        <a href="#dashboard" class="nav-item active" data-page="dashboard">1. Dashboard</a>
+        <a href="#parcels" class="nav-item" data-page="parcels">2. Parcel Management</a>
+        <a href="#sorting" class="nav-item" data-page="sorting">3. Parcel Sorting</a>
+        <a href="#knapsack" class="nav-item" data-page="knapsack">4. Knapsack Optimization</a>
+        <a href="#locations" class="nav-item" data-page="locations">5. Delivery Locations</a>
+        <a href="#graph" class="nav-item" data-page="graph">6. Graph Visualization</a>
+        <a href="#dijkstra" class="nav-item" data-page="dijkstra">7. Shortest Path (Dijkstra)</a>
+        <a href="#tsp" class="nav-item" data-page="tsp">8. Route Optimization (TSP)</a>
+        <a href="#performance" class="nav-item" data-page="performance">9. Performance Analysis</a>
+        <a href="#docs" class="nav-item" data-page="docs">10. Project Documentation</a>
+      </nav>
+
+      <div class="sidebar-divider"></div>
+      <div class="nav-label">Vehicle &amp; Solver Settings</div>
+      <div class="controls-card">
+        <label class="ctrl-label">Vehicle ID
+          <input type="text" id="ctrl-vehicle-id" class="ctrl-input" />
+        </label>
+        <label class="ctrl-label">Max Capacity: <span id="ctrl-cap-val" class="accent-text">35.0</span> kg
+          <input type="range" id="ctrl-capacity" min="5" max="150" step="0.5" value="35" class="ctrl-range" />
+        </label>
+        <label class="ctrl-label">Starting Depot
+          <select id="ctrl-depot" class="ctrl-input"></select>
+        </label>
+        <label class="ctrl-label">Knapsack Objective
+          <select id="ctrl-objective" class="ctrl-input">
+            <option value="priority_then_value">Maximize Priority (Value tie-break)</option>
+            <option value="value_then_priority">Maximize Value (Priority tie-break)</option>
+            <option value="weighted_score">Combined Score (Priority x 1000 + Value)</option>
+          </select>
+        </label>
+        <label class="ctrl-label">Graph Topology
+          <select id="ctrl-graph-mode" class="ctrl-input">
+            <option value="knn">k-Nearest Connected (k=4)</option>
+            <option value="complete">Complete Graph (All Pairs)</option>
+          </select>
+        </label>
+        <label class="ctrl-check">
+          <input type="checkbox" id="ctrl-return-depot" checked />
+          <span>Return to Depot (Closed Tour)</span>
+        </label>
+        <button id="btn-reset-data" class="btn btn-outline btn-full">Reset Sample Data</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- 1. DASHBOARD -->
+      <section id="page-dashboard" class="page active">
+        <div class="hero-banner">
+          <div>
+            <h1>CourierIQ Control Center</h1>
+            <p>End-to-end algorithmic pipeline: Merge Sort &rarr; 0/1 Knapsack DP &rarr; Weighted Graph &rarr; Dijkstra &rarr; Nearest Neighbor TSP</p>
+          </div>
+          <span class="badge">Live DAA Engine</span>
+        </div>
+
+        <div class="kpi-grid" id="dash-kpis"></div>
+
+        <div class="route-banner" id="dash-route-banner"></div>
+
+        <div class="split-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Interactive Delivery Route Map</h3>
+              <span class="muted">Sample X/Y Euclidean coordinates</span>
+            </div>
+            <div id="dash-route-chart" class="chart-box-lg"></div>
+          </div>
+          <div class="stack-col">
+            <div class="card">
+              <div class="card-header"><h3>Algorithm Stage Timing (ms)</h3></div>
+              <div id="dash-timing-chart" class="chart-box-sm"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Selected Parcels Manifest</h3>
+                <span id="dash-manifest-count" class="badge">0 items</span>
+              </div>
+              <div class="table-wrap max-h-240">
+                <table id="dash-selected-table"></table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PARCEL MANAGEMENT -->
+      <section id="page-parcels" class="page">
+        <div class="page-head">
+          <div>
+            <h2>Parcel Management</h2>
+            <p class="muted">Create, edit, delete, search, filter, and import/export parcel CSV batches with strict validation.</p>
+          </div>
+          <div class="btn-row">
+            <label class="btn btn-outline file-btn">
+              Import CSV <input type="file" id="parcel-csv-input" accept=".csv" hidden />
+            </label>
+            <a href="/api/parcels/export" class="btn btn-outline">Export CSV</a>
+            <button id="btn-open-add-parcel" class="btn btn-primary">+ Add Parcel</button>
+          </div>
+        </div>
+
+        <div class="card filter-bar">
+          <input type="text" id="filter-search" class="ctrl-input" placeholder="Search ID, name, or destination..." />
+          <select id="filter-dest" class="ctrl-input"><option value="">All Destinations</option></select>
+          <select id="filter-prio" class="ctrl-input">
+            <option value="">All Priorities</option>
+            <option value="5">5 - Critical</option>
+            <option value="4">4 - High</option>
+            <option value="3">3 - Medium</option>
+            <option value="2">2 - Low</option>
+            <option value="1">1 - Standard</option>
+          </select>
+          <input type="number" id="filter-deadline" class="ctrl-input" min="1" max="100" placeholder="Max deadline..." />
+          <span id="parcel-filter-count" class="muted"></span>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table id="parcels-crud-table"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. PARCEL SORTING -->
+      <section id="page-sorting" class="page">
+        <div class="page-head">
+          <div>
+            <h2>Phase 2A: Parcel Prioritization (Merge Sort)</h2>
+            <p class="muted">Sorted by: (1) Earliest deadline ascending &rarr; (2) Higher priority descending &rarr; (3) Lighter weight ascending.</p>
+          </div>
+        </div>
+        <div class="kpi-grid kpi-4" id="sorting-kpis"></div>
+        <div class="split-2">
+          <div class="card">
+            <div class="card-header"><h3>Original Unsorted Order</h3></div>
+            <div class="table-wrap max-h-460"><table id="sort-orig-table"></table></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Prioritized Sorted Order</h3></div>
+            <div class="table-wrap max-h-460"><table id="sort-done-table"></table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. KNAPSACK OPTIMIZATION -->
+      <section id="page-knapsack" class="page">
+        <div class="page-head">
+          <div>
+            <h2>Phase 2B: 0/1 Knapsack Dynamic Programming</h2>
+            <p class="muted">Selects optimal parcels without ever exceeding vehicle weight capacity (0.1 kg integer discretization).</p>
+          </div>
+          <div class="inline-cap">
+            <label>Vehicle Capacity: <strong id="knap-cap-label" class="accent-text">35.0 kg</strong></label>
+            <input type="range" id="knap-cap-slider" min="5" max="150" step="0.5" value="35" class="ctrl-range" />
+          </div>
+        </div>
+        <div class="kpi-grid kpi-5" id="knapsack-kpis"></div>
+
+        <div class="split-2">
+          <div class="card">
+            <div class="card-header"><h3>Selected Parcels</h3></div>
+            <div class="table-wrap max-h-300"><table id="knap-selected-table"></table></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Rejected Parcels</h3></div>
+            <div class="table-wrap max-h-300"><table id="knap-rejected-table"></table></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="tab-bar" data-tab-group="knapsack-tabs">
+            <button class="tab-btn active" data-tab="knap-tab-bt">Backtracking Trace</button>
+            <button class="tab-btn" data-tab="knap-tab-heat">DP Table Heatmap</button>
+            <button class="tab-btn" data-tab="knap-tab-matrix">Numeric DP Matrix</button>
+          </div>
+          <div id="knap-tab-bt" class="tab-panel active">
+            <p class="muted mb-1">Bottom-up recurrence: <code>dp[i][c] = max(dp[i-1][c], dp[i-1][c - w_i] + score_i)</code>, followed by row <em>n &rarr; 1</em> backtracking.</p>
+            <div class="table-wrap max-h-420"><table id="knap-bt-table"></table></div>
+          </div>
+          <div id="knap-tab-heat" class="tab-panel">
+            <div id="knap-heatmap-chart" class="chart-box-lg"></div>
+          </div>
+          <div id="knap-tab-matrix" class="tab-panel">
+            <div class="table-wrap max-h-420"><table id="knap-matrix-table"></table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. DELIVERY LOCATIONS -->
+      <section id="page-locations" class="page">
+        <div class="page-head">
+          <div>
+            <h2>Delivery Locations &amp; Depot</h2>
+            <p class="muted">Synthetic 2D coordinate points (X, Y) representing the starting depot and delivery destinations.</p>
+          </div>
+          <div class="btn-row">
+            <label class="btn btn-outline file-btn">
+              Import CSV <input type="file" id="loc-csv-input" accept=".csv" hidden />
+            </label>
+            <a href="/api/locations/export" class="btn btn-outline">Export CSV</a>
+          </div>
+        </div>
+        <div class="split-grid">
+          <div class="card">
+            <div class="card-header"><h3>Registered Locations</h3></div>
+            <div class="table-wrap"><table id="locations-table"></table></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Add New Delivery Location</h3></div>
+            <form id="add-location-form" class="form-stack">
+              <label class="ctrl-label">Location ID <input type="text" id="loc-id" class="ctrl-input" required placeholder="LOC-11" /></label>
+              <label class="ctrl-label">Location Name <input type="text" id="loc-name" class="ctrl-input" required placeholder="East Logistics Hub" /></label>
+              <div class="split-2">
+                <label class="ctrl-label">X Coordinate <input type="number" step="0.1" id="loc-x" class="ctrl-input" required value="72" /></label>
+                <label class="ctrl-label">Y Coordinate <input type="number" step="0.1" id="loc-y" class="ctrl-input" required value="62" /></label>
+              </div>
+              <button type="submit" class="btn btn-primary">Add Location</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. GRAPH VISUALIZATION -->
+      <section id="page-graph" class="page">
+        <div class="page-head">
+          <div>
+            <h2>Phase 3A: Weighted Graph Representation</h2>
+            <p class="muted">Delivery points modeled as vertices and Euclidean distances as undirected edge weights.</p>
+          </div>
+        </div>
+        <div class="kpi-grid kpi-4" id="graph-kpis"></div>
+        <div class="card">
+          <div id="graph-vis-chart" class="chart-box-lg"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Weighted Edge List</h3></div>
+          <div class="table-wrap max-h-340"><table id="graph-edges-table"></table></div>
+        </div>
+      </section>
+
+      <!-- 7. DIJKSTRA SHORTEST PATH -->
+      <section id="page-dijkstra" class="page">
+        <div class="page-head">
+          <div>
+            <h2>Phase 3B: Dijkstra's Single-Source Shortest Path</h2>
+            <p class="muted">Implemented from scratch using a binary min-heap (O((V + E) log V)).</p>
+          </div>
+          <div>
+            <label class="ctrl-label">Highlight Shortest Path To:
+              <select id="dijkstra-target-select" class="ctrl-input"></select>
+            </label>
+          </div>
+        </div>
+        <div class="kpi-grid kpi-3" id="dijkstra-kpis"></div>
+        <div class="card">
+          <div id="dijkstra-vis-chart" class="chart-box-lg"></div>
+        </div>
+        <div class="split-2">
+          <div class="card">
+            <div class="card-header"><h3>Shortest Paths from Depot</h3></div>
+            <div class="table-wrap max-h-380"><table id="dijkstra-paths-table"></table></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Vertex Settlement &amp; Relaxation Steps</h3></div>
+            <div class="table-wrap max-h-380"><table id="dijkstra-steps-table"></table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. TSP ROUTE OPTIMIZATION -->
+      <section id="page-tsp" class="page">
+        <div class="page-head">
+          <div>
+            <h2>Phase 3C: Nearest Neighbor TSP Approximation</h2>
+            <p class="muted">Visits each selected delivery stop once starting from and returning to the depot.</p>
+          </div>
+        </div>
+        <div class="kpi-grid kpi-4" id="tsp-kpis"></div>
+        <div class="route-banner" id="tsp-route-banner"></div>
+        <div class="card">
+          <div id="tsp-vis-chart" class="chart-box-lg"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Individual Route Segments</h3></div>
+          <div class="table-wrap"><table id="tsp-segments-table"></table></div>
+        </div>
+        <div class="callout-warn">
+          <strong>Approximation Note:</strong> Nearest Neighbor TSP is a polynomial-time greedy heuristic. Because the Travelling Salesperson Problem is NP-hard, Nearest Neighbor provides fast practical routes but <strong>does not guarantee the globally optimal shortest tour</strong>.
+        </div>
+      </section>
+
+      <!-- 9. PERFORMANCE ANALYSIS -->
+      <section id="page-performance" class="page">
+        <div class="page-head">
+          <div>
+            <h2>Phase 4: Performance Testing &amp; Optimization</h2>
+            <p class="muted">Empirical multi-trial runtime measurements via <code>time.perf_counter()</code> across 10 to 500 parcels and 5 to 50 locations.</p>
+          </div>
+          <div class="btn-row">
+            <input type="number" id="bench-trials" class="ctrl-input w-90" min="1" max="20" value="5" title="Trials" />
+            <input type="number" id="bench-cap" class="ctrl-input w-100" min="10" max="200" step="5" value="40" title="Capacity kg" />
+            <button id="btn-run-benchmarks" class="btn btn-primary">Run Live Benchmarks</button>
+            <a href="/api/benchmarks/csv" class="btn btn-outline">Download CSV</a>
+          </div>
+        </div>
+        <div class="split-2">
+          <div class="card">
+            <div class="card-header"><h3>Parcel Scaling (10 – 500 Parcels)</h3></div>
+            <div id="perf-parcel-chart" class="chart-box-md"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Location Scaling (5 – 50 Locations)</h3></div>
+            <div id="perf-loc-chart" class="chart-box-md"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Measured Parcel Benchmark Table (ms)</h3></div>
+          <div class="table-wrap"><table id="perf-parcel-table"></table></div>
+        </div>
+        <div class="split-2">
+          <div class="card">
+            <div class="card-header"><h3>Theoretical Complexity Comparison</h3></div>
+            <div class="table-wrap"><table id="perf-complexity-table"></table></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Bottlenecks &amp; Optimization Strategies</h3></div>
+            <div class="table-wrap"><table id="perf-opt-table"></table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. PROJECT DOCUMENTATION -->
+      <section id="page-docs" class="page">
+        <div class="page-head">
+          <div>
+            <h2>Phase 1 &amp; Phase 5: Project Documentation</h2>
+            <p class="muted">Complete problem design, system diagrams, pseudocode, complexity analysis, and downloadable 19-section PDF report.</p>
+          </div>
+          <div class="btn-row">
+            <button id="btn-gen-pdf" class="btn btn-outline">Refresh PDF Report</button>
+            <a href="/api/report/download" class="btn btn-primary">Download PDF Report</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="tab-bar" data-tab-group="doc-tabs">
+            <button class="tab-btn active" data-tab="doc-tab-p1">Phase 1: Problem Design &amp; Diagrams</button>
+            <button class="tab-btn" data-tab="doc-tab-pseudo">Algorithms &amp; Pseudocode</button>
+            <button class="tab-btn" data-tab="doc-tab-ds">Data Structures &amp; Complexity</button>
+            <button class="tab-btn" data-tab="doc-tab-p5">Phase 5: Conclusions &amp; References</button>
+          </div>
+          <div id="doc-tab-p1" class="tab-panel active"></div>
+          <div id="doc-tab-pseudo" class="tab-panel"></div>
+          <div id="doc-tab-ds" class="tab-panel"></div>
+          <div id="doc-tab-p5" class="tab-panel"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Parcel Modal -->
+  <div id="parcel-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="parcel-modal-title">Add Parcel</h3>
+        <button id="parcel-modal-close" class="icon-btn">&times;</button>
+      </div>
+      <form id="parcel-form" class="form-stack">
+        <input type="hidden" id="parcel-edit-mode" value="add" />
+        <div class="split-2">
+          <label class="ctrl-label">Parcel ID <input type="text" id="p-id" class="ctrl-input" required /></label>
+          <label class="ctrl-label">Parcel Name <input type="text" id="p-name" class="ctrl-input" required /></label>
+        </div>
+        <div class="split-2">
+          <label class="ctrl-label">Destination <select id="p-dest" class="ctrl-input" required></select></label>
+          <label class="ctrl-label">Weight (kg) <input type="number" id="p-weight" class="ctrl-input" min="0.1" step="0.1" required /></label>
+        </div>
+        <div class="split-2">
+          <label class="ctrl-label">Delivery Deadline <input type="number" id="p-deadline" class="ctrl-input" min="1" step="1" required /></label>
+          <label class="ctrl-label">Priority (1-5)
+            <select id="p-priority" class="ctrl-input">
+              <option value="5">5 - Critical</option>
+              <option value="4">4 - High</option>
+              <option value="3">3 - Medium</option>
+              <option value="2">2 - Low</option>
+              <option value="1">1 - Standard</option>
+            </select>
+          </label>
+        </div>
+        <div class="split-2">
+          <label class="ctrl-label">Parcel Value <input type="number" id="p-value" class="ctrl-input" min="0" step="50" required /></label>
+          <label class="ctrl-label">Status
+            <select id="p-status" class="ctrl-input">
+              <option value="Pending">Pending</option>
+              <option value="Selected">Selected</option>
+              <option value="Rejected">Rejected</option>
+              <option value="In Transit">In Transit</option>
+              <option value="Delivered">Delivered</option>
+            </select>
+          </label>
+        </div>
+        <div class="btn-row right">
+          <button type="button" id="parcel-modal-cancel" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Parcel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

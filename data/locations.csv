@@ -1,0 +1,12 @@
+location_id,location_name,x,y,is_depot
+LOC-00,Central Depot,50.0,50.0,true
+LOC-01,Northgate Hub,42.0,84.0,false
+LOC-02,Tech Park East,78.0,76.0,false
+LOC-03,Riverfront Plaza,22.0,71.0,false
+LOC-04,Civic Center,62.0,58.0,false
+LOC-05,Harbor Terminal,88.0,42.0,false
+LOC-06,Westside Market,16.0,44.0,false
+LOC-07,University Campus,36.0,26.0,false
+LOC-08,South Industrial Zone,68.0,20.0,false
+LOC-09,Greenwood Heights,14.0,16.0,false
+LOC-10,Airport Cargo Gate,90.0,14.0,false

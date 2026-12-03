@@ -1,0 +1,23 @@
+parcel_id,parcel_name,destination,weight,deadline,priority,value,status
+PCL-001,Emergency Cardiac Kit,Civic Center,2.5,1,5,4800,Pending
+PCL-002,Server Blade Module,Tech Park East,6.2,2,5,4200,Pending
+PCL-003,Legal Contract Box,Northgate Hub,1.8,1,4,2100,Pending
+PCL-004,Diagnostic Reagents,University Campus,3.0,1,5,3900,Pending
+PCL-005,Optical Fiber Spool,Tech Park East,5.4,3,4,2950,Pending
+PCL-006,Retail POS Terminals,Westside Market,4.2,2,4,2600,Pending
+PCL-007,Precision Sensor Pack,South Industrial Zone,3.6,2,5,3750,Pending
+PCL-008,Aviation Spare Valve,Airport Cargo Gate,7.5,3,5,4600,Pending
+PCL-009,Cold-Chain Vaccines,Northgate Hub,2.2,1,5,4950,Pending
+PCL-010,Architectural Blueprints,Riverfront Plaza,1.4,4,3,1350,Pending
+PCL-011,Marine Telemetry Unit,Harbor Terminal,4.8,3,4,3100,Pending
+PCL-012,Lab Microscope Lens,University Campus,2.7,2,4,3200,Pending
+PCL-013,Industrial PLC Board,South Industrial Zone,5.1,4,3,2400,Pending
+PCL-014,E-Commerce Apparel Box,Greenwood Heights,3.4,5,2,950,Pending
+PCL-015,Smart Meter Batch,Westside Market,6.0,4,3,1850,Pending
+PCL-016,Customs Airway Documents,Airport Cargo Gate,1.1,1,4,2300,Pending
+PCL-017,Studio Audio Interface,Riverfront Plaza,3.8,5,2,1400,Pending
+PCL-018,Hydraulic Seal Kit,Harbor Terminal,6.8,6,2,1600,Pending
+PCL-019,Backup Battery Array,Civic Center,8.4,3,3,2700,Pending
+PCL-020,Library Archive Crate,Greenwood Heights,4.5,6,1,800,Pending
+PCL-021,Robotics Actuator,Tech Park East,3.2,2,4,3400,Pending
+PCL-022,Pharmacy Restock Box,Northgate Hub,2.9,3,3,1950,Pending
